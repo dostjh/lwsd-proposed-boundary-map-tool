@@ -1,0 +1,98 @@
+[
+ {
+  "map": "JuanitaAreaCurrentMap.pdf",
+  "anchors": 11,
+  "anchor_rms_m": 70,
+  "road_matched_pct": 90,
+  "road_median_m": 1.0,
+  "road_within_3m_pct": 80
+ },
+ {
+  "map": "JuanitaAreaScenarioAMap.pdf",
+  "anchors": 11,
+  "anchor_rms_m": 70,
+  "road_matched_pct": 90,
+  "road_median_m": 1.0,
+  "road_within_3m_pct": 80
+ },
+ {
+  "map": "JuanitaAreaScenarioBMap.pdf",
+  "anchors": 11,
+  "anchor_rms_m": 70,
+  "road_matched_pct": 90,
+  "road_median_m": 1.0,
+  "road_within_3m_pct": 80
+ },
+ {
+  "map": "JuanitaAreaScenarioCMap.pdf",
+  "anchors": 11,
+  "anchor_rms_m": 70,
+  "road_matched_pct": 90,
+  "road_median_m": 1.0,
+  "road_within_3m_pct": 80
+ },
+ {
+  "map": "LWAreaCurrentMap.pdf",
+  "anchors": 17,
+  "anchor_rms_m": 155,
+  "road_matched_pct": 85,
+  "road_median_m": 0.8,
+  "road_within_3m_pct": 86
+ },
+ {
+  "map": "LWAreaScenarioAMap.pdf",
+  "anchors": 17,
+  "anchor_rms_m": 155,
+  "road_matched_pct": 85,
+  "road_median_m": 0.8,
+  "road_within_3m_pct": 86
+ },
+ {
+  "map": "LWAreaScenarioBMap.pdf",
+  "anchors": 17,
+  "anchor_rms_m": 155,
+  "road_matched_pct": 85,
+  "road_median_m": 0.8,
+  "road_within_3m_pct": 86
+ },
+ {
+  "map": "LWAreaScenarioCMap.pdf",
+  "anchors": 17,
+  "anchor_rms_m": 155,
+  "road_matched_pct": 85,
+  "road_median_m": 0.8,
+  "road_within_3m_pct": 86
+ },
+ {
+  "map": "EastRedAreaCurrentMap.pdf",
+  "anchors": 21,
+  "anchor_rms_m": 178,
+  "road_matched_pct": 87,
+  "road_median_m": 0.8,
+  "road_within_3m_pct": 88
+ },
+ {
+  "map": "EastRedAreaScenarioAMap.pdf",
+  "anchors": 21,
+  "anchor_rms_m": 178,
+  "road_matched_pct": 87,
+  "road_median_m": 0.8,
+  "road_within_3m_pct": 88
+ },
+ {
+  "map": "EastRedAreaScenarioBMap.pdf",
+  "anchors": 21,
+  "anchor_rms_m": 178,
+  "road_matched_pct": 87,
+  "road_median_m": 0.8,
+  "road_within_3m_pct": 88
+ },
+ {
+  "map": "EastRedAreaScenarioCMap.pdf",
+  "anchors": 21,
+  "anchor_rms_m": 178,
+  "road_matched_pct": 87,
+  "road_median_m": 0.8,
+  "road_within_3m_pct": 88
+ }
+]

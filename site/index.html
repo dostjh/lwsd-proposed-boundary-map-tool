@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LWSD Boundary Lookup</title>
+<meta name="description" content="Unofficial lookup: enter an address to see its current Lake Washington School District schools and its schools under each draft December 2026 realignment scenario.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Public+Sans:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+/* Layout: lookup + result ledger on the left, live boundary map on the right; stacks on phones. */
+:root {
+  --bg: #f6f7f9;
+  --panel: #ffffff;
+  --ink: #17202a;
+  --muted: #5b6673;
+  --rule: #dde2e8;
+  --accent: #e2590c;      /* the orange "2026-27 boundary" line on the district maps */
+  --accent-ink: #ffffff;
+  --changed-bg: #fff1e6;
+  --changed-ink: #9a3a04;
+  --warn-bg: #fff8db;
+  --warn-ink: #6b5200;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Public Sans", "Segoe UI", system-ui, sans-serif;
+  --font-data: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11161c; --panel: #19212a; --ink: #e8edf2; --muted: #9aa6b2; --rule: #2b3540;
+    --accent: #ff7a2e; --accent-ink: #1a0d04; --changed-bg: #3a2210; --changed-ink: #ffb27f;
+    --warn-bg: #352d0c; --warn-ink: #f2d77a; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11161c; --panel: #19212a; --ink: #e8edf2; --muted: #9aa6b2; --rule: #2b3540;
+  --accent: #ff7a2e; --accent-ink: #1a0d04; --changed-bg: #3a2210; --changed-ink: #ffb27f;
+  --warn-bg: #352d0c; --warn-ink: #f2d77a; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.5 var(--font-body);
+}
+.app {
+  display: grid; grid-template-columns: minmax(340px, 460px) 1fr; height: 100%;
+}
+.side {
+  min-width: 0; overflow-y: auto; background: var(--panel); border-right: 1px solid var(--rule);
+  padding-block: 24px 32px;
+  padding-left: max(20px, env(safe-area-inset-left, 0px));
+  padding-right: 20px;
+  display: flex; flex-direction: column; gap: 20px;
+}
+#map { min-height: 300px; background: var(--bg); }
+
+h1 {
+  font: 800 1.75rem/1.1 var(--font-display); letter-spacing: -0.01em; margin: 0; text-wrap: balance;
+}
+.kicker {
+  font: 500 0.72rem/1 var(--font-data); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted);
+  margin: 0 0 8px;
+}
+.lede { margin: 8px 0 0; color: var(--muted); max-width: 60ch; }
+
+form { display: flex; gap: 8px; }
+input[type="search"] {
+  flex: 1; min-width: 0; font: inherit; padding: 10px 12px; border-radius: 6px;
+  border: 1px solid var(--rule); background: var(--bg); color: var(--ink);
+}
+button {
+  font: 600 0.95rem var(--font-body); border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); padding: 10px 16px;
+}
+button:disabled { opacity: 0.6; cursor: progress; }
+:is(input, button, a):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hint { margin: 6px 0 0; font-size: 0.85rem; color: var(--muted); }
+.status { font-size: 0.9rem; color: var(--muted); min-height: 1.2em; margin: 0; }
+.status.error { color: var(--changed-ink); }
+
+.place { font-weight: 600; margin: 0; }
+.coords { font: 500 0.78rem var(--font-data); color: var(--muted); }
+
+.warn {
+  background: var(--warn-bg); color: var(--warn-ink); border-radius: 6px; padding: 10px 12px; font-size: 0.88rem;
+}
+
+.ledger { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+thead th {
+  font: 500 0.7rem/1 var(--font-data); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted);
+}
+tbody th { font: 800 1rem/1.2 var(--font-display); white-space: nowrap; }
+tbody tr.current th, tbody tr.current td { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+td.changed span { background: var(--changed-bg); color: var(--changed-ink); border-radius: 4px; padding: 1px 5px; }
+.swatch { display: inline-block; width: 0.75em; height: 0.75em; border-radius: 2px; margin-right: 5px; vertical-align: -0.05em; }
+.note { display: block; font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+.scen { display: flex; gap: 6px; flex-wrap: wrap; }
+.scen button {
+  background: transparent; color: var(--ink); border-color: var(--rule); padding: 6px 12px; font-size: 0.88rem;
+}
+.scen button[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+.legend-line { font-size: 0.82rem; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+.legend-line i { width: 22px; height: 0; border-top: 3px solid var(--accent); display: inline-block; }
+
+details { font-size: 0.88rem; color: var(--muted); }
+details summary { cursor: pointer; color: var(--ink); font-weight: 600; }
+details ul { padding-left: 18px; margin: 6px 0; }
+a { color: inherit; text-decoration-color: var(--accent); text-underline-offset: 2px; }
+footer { font-size: 0.8rem; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 14px; }
+
+.leaflet-container { font: inherit; }
+.zone-label {
+  background: none; border: 0; box-shadow: none; font: 600 11px var(--font-body); color: #17202a;
+  text-shadow: 0 0 3px #fff, 0 0 3px #fff;
+}
+.zone-label::before { display: none; }
+
+@media (max-width: 820px) {
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 60vh; height: auto; }
+  .side { border-right: 0; border-bottom: 1px solid var(--rule); overflow: visible;
+          padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <header>
+      <p class="kicker">Lake Washington School District · Dec 2026 drafts</p>
+      <h1>Which schools would my address get?</h1>
+      <p class="lede">Enter an address to see its current elementary, middle and high school, and what each draft realignment scenario would assign.</p>
+    </header>
+
+    <div>
+      <form id="lookup" autocomplete="on">
+        <input id="address" type="search" name="address" placeholder="e.g. 11133 NE 65th St, Kirkland" aria-label="Street address" required>
+        <button id="go" type="submit">Look up</button>
+      </form>
+      <p class="hint">Or click the map or drag the pin to set the location exactly.</p>
+    </div>
+
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+
+    <section id="result" hidden>
+      <p class="place" id="place"></p>
+      <p class="coords" id="coords"></p>
+      <div id="edge" class="warn" hidden></div>
+      <div class="ledger">
+        <table>
+          <thead><tr><th scope="col"></th><th scope="col">Elementary</th><th scope="col">Middle</th><th scope="col">High</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div>
+      <p class="kicker">Map shows</p>
+      <div class="scen" id="scen" role="group" aria-label="Scenario shown on map"></div>
+      <p class="legend-line" style="margin-top:10px"><i></i> Current (2026-27) elementary boundaries</p>
+    </div>
+
+    <details id="closures">
+      <summary>Closures and consolidations in each scenario</summary>
+      <div id="closure-list"></div>
+    </details>
+
+    <footer>
+      <p><strong>Unofficial.</strong> Not made by or affiliated with LWSD. Boundaries were traced automatically from the district's draft scenario PDFs and lined up with OpenStreetMap streets to within a few metres. Addresses near a boundary line can come out wrong. Check the
+      <a href="https://www.lwsd.org/realignment/december-2026-open-house-scenarios" target="_blank" rel="noopener">official scenario maps</a>
+      or the district's <a href="https://www.lwsd.org/students-families/families/attendance-areas" target="_blank" rel="noopener">attendance area lookup</a>.</p>
+      <p>Scenarios are drafts, not final recommendations. Middle and high school assignments follow each scenario's written feeder pattern. Choice schools, special programs and grandfathering are not covered.</p>
+    </footer>
+  </aside>
+  <div id="map" role="region" aria-label="Boundary map"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const SCENARIOS = ["current", "A", "B", "C"];
+const EDGE_WARN_M = 60;
+const LWSD_VIEWBOX = "-122.30,47.80,-121.90,47.55";
+
+const $ = (id) => document.getElementById(id);
+let zones = [];       // {scenario, area, school, color, rings: [[ [lon,lat], ... ], ...], bbox}
+let feeders = null;
+let shown = "current";
+let marker = null;
+let lastPoint = null;
+
+const map = L.map("map", { zoomSnap: 0.5 }).setView([47.67, -122.12], 11.5);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 19,
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+}).addTo(map);
+const zoneLayer = L.layerGroup().addTo(map);
+const outlineLayer = L.layerGroup().addTo(map);
+map.on("click", (e) => locate(e.latlng.lat, e.latlng.lng, "Map location"));
+
+// ---------- geometry ----------
+function ringsOf(geom) {
+  return geom.type === "Polygon" ? [geom.coordinates] : geom.coordinates;
+}
+function inRing(x, y, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+function inPolygon(x, y, poly) {
+  if (!inRing(x, y, poly[0])) return false;
+  for (let k = 1; k < poly.length; k++) if (inRing(x, y, poly[k])) return false;
+  return true;
+}
+// Distance in metres from a point to the nearest edge of a zone (local flat-earth approximation).
+function edgeDistance(lon, lat, polys) {
+  const kx = 111320 * Math.cos((lat * Math.PI) / 180), ky = 110540;
+  let best = Infinity;
+  for (const poly of polys) for (const ring of poly) {
+    for (let i = 1; i < ring.length; i++) {
+      const ax = (ring[i - 1][0] - lon) * kx, ay = (ring[i - 1][1] - lat) * ky;
+      const bx = (ring[i][0] - lon) * kx, by = (ring[i][1] - lat) * ky;
+      const dx = bx - ax, dy = by - ay, len = dx * dx + dy * dy;
+      const t = len ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len)) : 0;
+      best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
+    }
+  }
+  return best;
+}
+function zoneAt(lon, lat, scenario) {
+  for (const z of zones) {
+    if (z.scenario !== scenario) continue;
+    const [x0, y0, x1, y1] = z.bbox;
+    if (lon < x0 || lon > x1 || lat < y0 || lat > y1) continue;
+    if (z.polys.some((p) => inPolygon(lon, lat, p))) return z;
+  }
+  return null;
+}
+
+// ---------- feeders ----------
+function schoolsFor(scenario, elementary) {
+  const s = feeders.scenarios[scenario];
+  const ms = s.elementary_to_middle[elementary] || null;
+  const hs = ms ? (feeders.middle_to_high[ms] || splitHigh(ms)) : null;
+  return { es: elementary, ms, hs, note: s.notes?.[elementary] || null };
+}
+function splitHigh(ms) {
+  // "Evergreen MS or Redmond MS (split)" -> "Eastlake HS or Redmond HS"
+  const parts = ms.replace(/\s*\(split\)/, "").split(" or ").map((m) => feeders.middle_to_high[m]).filter(Boolean);
+  return parts.length ? [...new Set(parts)].join(" or ") : null;
+}
+
+// ---------- geocoding ----------
+function censusGeocode(address) {
+  return new Promise((resolve, reject) => {
+    const cb = "census_cb_" + Math.random().toString(36).slice(2);
+    const s = document.createElement("script");
+    const timer = setTimeout(() => { cleanup(); reject(new Error("timeout")); }, 8000);
+    function cleanup() { clearTimeout(timer); delete window[cb]; s.remove(); }
+    window[cb] = (data) => {
+      cleanup();
+      const m = data?.result?.addressMatches?.[0];
+      m ? resolve({ lat: m.coordinates.y, lon: m.coordinates.x, label: m.matchedAddress }) : reject(new Error("no match"));
+    };
+    s.onerror = () => { cleanup(); reject(new Error("network")); };
+    const q = /\bWA\b|washington/i.test(address) ? address : address + ", WA";
+    s.src = "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?benchmark=Public_AR_Current&format=jsonp&callback="
+      + cb + "&address=" + encodeURIComponent(q);
+    document.head.appendChild(s);
+  });
+}
+async function nominatimGeocode(address) {
+  const url = "https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=1&countrycodes=us&bounded=1&viewbox="
+    + LWSD_VIEWBOX + "&q=" + encodeURIComponent(address);
+  const r = await fetch(url, { headers: { Accept: "application/json" } });
+  const j = await r.json();
+  if (!j.length) throw new Error("no match");
+  const exact = !!j[0].address?.house_number;
+  return { lat: +j[0].lat, lon: +j[0].lon, label: j[0].display_name, approximate: !exact };
+}
+
+$("lookup").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const address = $("address").value.trim();
+  if (!address) return;
+  try { localStorage.setItem("lwsd-address", address); } catch {}
+  try { history.replaceState(null, "", "?q=" + encodeURIComponent(address)); } catch {}
+  $("go").disabled = true;
+  setStatus("Finding that address…");
+  try {
+    let hit;
+    try { hit = await censusGeocode(address); } catch { hit = await nominatimGeocode(address); }
+    locate(hit.lat, hit.lon, hit.label, true, hit.approximate);
+  } catch {
+    setStatus("Couldn't find that address. Include the house number and city, or click your home on the map.", true);
+  } finally {
+    $("go").disabled = false;
+  }
+});
+
+function setStatus(msg, isError = false) {
+  $("status").textContent = msg;
+  $("status").classList.toggle("error", isError);
+}
+
+// ---------- results ----------
+function locate(lat, lon, label, zoom = false, approximate = false) {
+  lastPoint = { lat, lon, label, approximate };
+  if (!marker) {
+    marker = L.marker([lat, lon], { draggable: true, keyboard: true, title: "Your location" }).addTo(map);
+    marker.on("dragend", () => { const p = marker.getLatLng(); locate(p.lat, p.lng, "Map location"); });
+  } else {
+    marker.setLatLng([lat, lon]);
+  }
+  if (zoom) map.setView([lat, lon], Math.max(map.getZoom(), 15));
+  render();
+}
+
+function render() {
+  if (!lastPoint || !feeders) return;
+  const { lat, lon, label, approximate } = lastPoint;
+  $("result").hidden = false;
+  $("place").textContent = label;
+  $("coords").textContent = lat.toFixed(5) + ", " + lon.toFixed(5);
+
+  const rows = [];
+  let nearest = Infinity, anyHit = false, base = null;
+  for (const sc of SCENARIOS) {
+    const z = zoneAt(lon, lat, sc);
+    if (z) {
+      anyHit = true;
+      nearest = Math.min(nearest, edgeDistance(lon, lat, z.polys));
+    }
+    const r = z ? schoolsFor(sc, z.school) : null;
+    if (sc === "current") base = r;
+    rows.push({ sc, z, r });
+  }
+
+  $("rows").innerHTML = rows.map(({ sc, z, r }) => {
+    const label = sc === "current" ? "Now" : sc;
+    if (!r) return `<tr class="${sc === "current" ? "current" : ""}"><th scope="row">${label}</th><td colspan="3">Not inside the areas shown on the draft maps</td></tr>`;
+    const cell = (key, val, extra = "") => {
+      const changed = sc !== "current" && base && base[key] !== val;
+      return `<td class="${changed ? "changed" : ""}">${extra}<span>${esc(val || "—")}</span>${key === "es" && r.note ? `<span class="note">${esc(r.note)}</span>` : ""}</td>`;
+    };
+    return `<tr class="${sc === "current" ? "current" : ""}"><th scope="row">${label}</th>`
+      + cell("es", r.es, `<i class="swatch" style="background:${z.color}"></i>`) + cell("ms", r.ms) + cell("hs", r.hs) + "</tr>";
+  }).join("");
+
+  const edge = $("edge");
+  if (!anyHit) {
+    edge.hidden = false;
+    edge.textContent = "This spot is outside the district areas on the draft maps. If it should be in LWSD, check the pin position.";
+  } else if (approximate) {
+    edge.hidden = false;
+    edge.textContent = "That address matched only to the street, not the house, so the pin may be in the wrong spot. Drag it onto your home or click your home on the map.";
+  } else if (nearest < EDGE_WARN_M) {
+    edge.hidden = false;
+    edge.textContent = `This spot is about ${Math.round(nearest)} m from a boundary line, so the result could be wrong. Zoom in, check the pin is on your home, and confirm with the official maps.`;
+  } else {
+    edge.hidden = true;
+  }
+  setStatus("Highlighted cells change from today.");
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+}
+
+// ---------- map layers ----------
+function drawScenario(sc) {
+  shown = sc;
+  document.querySelectorAll("#scen button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.sc === sc));
+  zoneLayer.clearLayers();
+  for (const z of zones.filter((z) => z.scenario === sc)) {
+    const layer = L.geoJSON(z.feature, {
+      style: { color: z.color, weight: 1, fillColor: z.color, fillOpacity: 0.38 },
+      interactive: false,
+    }).addTo(zoneLayer);
+    const c = layer.getBounds().getCenter();
+    L.tooltip({ permanent: true, direction: "center", className: "zone-label" })
+      .setLatLng(c).setContent(esc(z.school)).addTo(zoneLayer);
+  }
+}
+
+function buildControls() {
+  $("scen").innerHTML = SCENARIOS.map((sc) =>
+    `<button type="button" data-sc="${sc}" aria-pressed="${sc === shown}">${esc(feeders.scenarios[sc].label)}</button>`).join("");
+  $("scen").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) drawScenario(b.dataset.sc); });
+  $("closure-list").innerHTML = SCENARIOS.filter((sc) => feeders.scenarios[sc].closures).map((sc) =>
+    `<p><strong>${esc(feeders.scenarios[sc].label)}</strong></p><ul>${feeders.scenarios[sc].closures.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>`).join("");
+}
+
+async function init() {
+  setStatus("Loading boundaries…");
+  const [geo, fd] = await Promise.all([
+    fetch("data/boundaries.geojson").then((r) => r.json()),
+    fetch("data/feeders.json").then((r) => r.json()),
+  ]);
+  feeders = fd;
+  zones = geo.features.map((f) => {
+    const polys = ringsOf(f.geometry);
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const p of polys) for (const [x, y] of p[0]) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+    return { ...f.properties, polys, bbox: [x0, y0, x1, y1], feature: f };
+  });
+  for (const f of geo.features.filter((f) => f.properties.scenario === "current")) {
+    L.geoJSON(f, { style: { color: getComputedStyle(document.documentElement).getPropertyValue("--accent").trim(), weight: 2.5, fill: false }, interactive: false }).addTo(outlineLayer);
+  }
+  buildControls();
+  drawScenario("current");
+  setStatus("");
+  const q = new URLSearchParams(location.search).get("q");
+  if (q) {
+    $("address").value = q;
+    $("lookup").requestSubmit();
+  } else {
+    try { const saved = localStorage.getItem("lwsd-address"); if (saved) $("address").value = saved; } catch {}
+  }
+}
+init().catch(() => setStatus("Couldn't load the boundary data. Reload the page to try again.", true));
+</script>
+</body>
+</html>

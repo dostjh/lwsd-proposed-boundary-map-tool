@@ -1,0 +1,6 @@
+pymupdf
+shapely
+pyproj
+scipy
+numpy
+requests

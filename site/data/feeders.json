@@ -1,0 +1,173 @@
+{
+ "_source": "Hand-transcribed from the LWSD December 2026 open house description PDFs (https://www.lwsd.org/realignment/december-2026-open-house-scenarios). 'Will follow feeder pattern' scenarios reuse the current feeders.",
+ "middle_to_high": {
+  "Finn Hill MS": "Juanita HS",
+  "Kamiakin MS": "Juanita HS",
+  "Kirkland MS": "Lake Washington HS",
+  "Rose Hill MS": "Lake Washington HS",
+  "Redmond MS": "Redmond HS",
+  "Timberline MS": "Redmond HS",
+  "Evergreen MS": "Eastlake HS",
+  "Inglewood MS": "Eastlake HS"
+ },
+ "scenarios": {
+  "current": {
+   "label": "Current (2026-27)",
+   "elementary_to_middle": {
+    "Bell ES": "Finn Hill MS",
+    "Juanita ES": "Finn Hill MS",
+    "Sandburg ES": "Finn Hill MS",
+    "Thoreau ES": "Finn Hill MS",
+    "Frost ES": "Kamiakin MS",
+    "Keller ES": "Kamiakin MS",
+    "Muir ES": "Kamiakin MS",
+    "Kirk ES": "Kirkland MS",
+    "Lakeview ES": "Kirkland MS",
+    "Twain ES": "Kirkland MS",
+    "Audubon ES": "Rose Hill MS",
+    "Franklin ES": "Rose Hill MS",
+    "Rose Hill ES": "Rose Hill MS",
+    "Rush ES": "Rose Hill MS",
+    "Clara Barton ES": "Redmond MS",
+    "Mann ES": "Redmond MS",
+    "Rockwell ES": "Redmond MS",
+    "Redmond ES": "Redmond MS",
+    "Einstein ES": "Evergreen MS or Redmond MS (split)",
+    "Ella Baker ES": "Timberline MS",
+    "Rosa Parks ES": "Timberline MS",
+    "Wilder ES": "Timberline MS",
+    "Alcott ES": "Evergreen MS",
+    "Dickinson ES": "Evergreen MS",
+    "Blackwell ES": "Inglewood MS",
+    "Carson ES": "Inglewood MS",
+    "McAuliffe ES": "Inglewood MS",
+    "Mead ES": "Inglewood MS",
+    "Smith ES": "Inglewood MS"
+   },
+   "notes": {}
+  },
+  "A": {
+   "label": "Scenario A",
+   "elementary_to_middle": {
+    "Bell ES": "Finn Hill MS",
+    "Juanita ES": "Finn Hill MS",
+    "Sandburg ES": "Finn Hill MS",
+    "Thoreau ES": "Finn Hill MS",
+    "Frost ES": "Kamiakin MS",
+    "Keller ES": "Kamiakin MS",
+    "Muir ES": "Kamiakin MS",
+    "Kirk ES": "Kirkland MS",
+    "Lakeview ES": "Kirkland MS",
+    "Twain ES": "Kirkland MS",
+    "Audubon ES": "Rose Hill MS",
+    "Franklin ES": "Rose Hill MS",
+    "Rose Hill ES": "Rose Hill MS",
+    "Rush ES": "Rose Hill MS",
+    "Mann ES": "Redmond MS",
+    "Rockwell ES": "Redmond MS",
+    "Redmond ES": "Redmond MS",
+    "Clara Barton ES": "Timberline MS",
+    "Ella Baker ES": "Timberline MS",
+    "Rosa Parks ES": "Timberline MS",
+    "Alcott ES": "Evergreen MS",
+    "Blackwell ES": "Evergreen MS",
+    "Carson ES": "Inglewood MS",
+    "Mead ES": "Inglewood MS",
+    "McAuliffe ES": "Inglewood MS",
+    "Smith ES": "Inglewood MS"
+   },
+   "closures": [
+    "Dickinson ES",
+    "Einstein ES",
+    "Wilder ES",
+    "McAuliffe ES or Smith ES (consolidated into one boundary)"
+   ],
+   "notes": {
+    "McAuliffe ES": "McAuliffe/Smith consolidated boundary. Options: close Smith and rebuild McAuliffe, close McAuliffe and rebuild Smith, or rebuild at either site with a new name.",
+    "Smith ES": "McAuliffe/Smith consolidated boundary. Options: close Smith and rebuild McAuliffe, close McAuliffe and rebuild Smith, or rebuild at either site with a new name."
+   }
+  },
+  "B": {
+   "label": "Scenario B",
+   "elementary_to_middle": {
+    "Bell ES": "Finn Hill MS",
+    "Juanita ES": "Finn Hill MS",
+    "Sandburg ES": "Finn Hill MS",
+    "Thoreau ES": "Finn Hill MS",
+    "Frost ES": "Kamiakin MS",
+    "Muir ES": "Kamiakin MS",
+    "Kirk ES": "Kirkland MS",
+    "Lakeview ES": "Kirkland MS",
+    "Twain ES": "Kirkland MS",
+    "Audubon ES": "Rose Hill MS",
+    "Franklin ES": "Rose Hill MS",
+    "Rose Hill ES": "Rose Hill MS",
+    "Rush ES": "Rose Hill MS",
+    "Clara Barton ES": "Redmond MS",
+    "Einstein ES": "Redmond MS",
+    "Rockwell ES": "Redmond MS",
+    "Redmond ES": "Redmond MS",
+    "Ella Baker ES": "Timberline MS",
+    "Rosa Parks ES": "Timberline MS",
+    "Alcott ES": "Evergreen MS",
+    "Blackwell ES": "Inglewood MS",
+    "Carson ES": "Inglewood MS",
+    "Mead ES": "Inglewood MS",
+    "McAuliffe ES": "Inglewood MS",
+    "Smith ES": "Inglewood MS"
+   },
+   "closures": [
+    "Keller ES (becomes preschool center)",
+    "Dickinson ES",
+    "Mann ES",
+    "Wilder ES",
+    "McAuliffe ES or Smith ES (consolidated into one boundary)"
+   ],
+   "notes": {
+    "McAuliffe ES": "McAuliffe/Smith consolidated boundary. Options: close Smith and rebuild McAuliffe, close McAuliffe and rebuild Smith, or rebuild at either site with a new name.",
+    "Smith ES": "McAuliffe/Smith consolidated boundary. Options: close Smith and rebuild McAuliffe, close McAuliffe and rebuild Smith, or rebuild at either site with a new name."
+   }
+  },
+  "C": {
+   "label": "Scenario C",
+   "elementary_to_middle": {
+    "Bell ES": "Finn Hill MS",
+    "Sandburg ES": "Finn Hill MS",
+    "Thoreau ES": "Finn Hill MS",
+    "Frost ES": "Kamiakin MS",
+    "Keller ES": "Kamiakin MS",
+    "Muir ES": "Kamiakin MS",
+    "Kirk ES": "Kirkland MS",
+    "Lakeview ES": "Kirkland MS",
+    "Twain ES": "Kirkland MS",
+    "Audubon ES": "Rose Hill MS",
+    "Franklin ES": "Rose Hill MS",
+    "Rose Hill ES": "Rose Hill MS",
+    "Rush ES": "Rose Hill MS",
+    "Clara Barton ES": "Redmond MS",
+    "Rockwell ES": "Redmond MS",
+    "Redmond ES": "Redmond MS",
+    "Ella Baker ES": "Timberline MS",
+    "Rosa Parks ES": "Timberline MS",
+    "Wilder ES": "Timberline MS",
+    "Alcott ES": "Evergreen MS",
+    "Dickinson ES": "Evergreen MS",
+    "Carson ES": "Inglewood MS",
+    "Mead ES": "Inglewood MS",
+    "McAuliffe ES": "Inglewood MS",
+    "Smith ES": "Inglewood MS"
+   },
+   "closures": [
+    "Juanita ES (becomes preschool center)",
+    "Blackwell ES",
+    "Mann ES",
+    "Einstein ES",
+    "McAuliffe ES or Smith ES (consolidated into one boundary)"
+   ],
+   "notes": {
+    "McAuliffe ES": "McAuliffe/Smith consolidated boundary. Options: close Smith and rebuild McAuliffe, close McAuliffe and rebuild Smith, or rebuild at either site with a new name.",
+    "Smith ES": "McAuliffe/Smith consolidated boundary. Options: close Smith and rebuild McAuliffe, close McAuliffe and rebuild Smith, or rebuild at either site with a new name."
+   }
+  }
+ }
+}
