@@ -293,7 +293,6 @@ $("lookup").addEventListener("submit", async (e) => {
   e.preventDefault();
   const address = $("address").value.trim();
   if (!address) return;
-  try { localStorage.setItem("lwsd-address", address); } catch {}
   try { history.replaceState(null, "", "?q=" + encodeURIComponent(address)); } catch {}
   $("go").disabled = true;
   setStatus("Finding that address…");
@@ -420,12 +419,12 @@ async function init() {
   buildControls();
   drawScenario("current");
   setStatus("");
-  const q = new URLSearchParams(location.search).get("q");
+  // Earlier versions remembered the last address; clear it from returning browsers.
+  try { localStorage.removeItem("lwsd-address"); } catch {}
+  const q =new URLSearchParams(location.search).get("q");
   if (q) {
     $("address").value = q;
     $("lookup").requestSubmit();
-  } else {
-    try { const saved = localStorage.getItem("lwsd-address"); if (saved) $("address").value = saved; } catch {}
   }
 }
 init().catch(() => setStatus("Couldn't load the boundary data. Reload the page to try again.", true));
