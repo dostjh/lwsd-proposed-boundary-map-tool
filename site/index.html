@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>LWSD Boundary Lookup</title>
 <meta name="description" content="Unofficial lookup: enter an address to see its current Lake Washington School District schools and its schools under each draft December 2026 realignment scenario.">
+<script>
+// Read a shared link's address, then drop it from the URL before analytics loads,
+// so page-view counts never include anyone's address.
+const SHARED = Object.fromEntries(new URLSearchParams(location.search));
+if (location.search) history.replaceState(null, "", location.pathname);
+</script>
+<!-- Cloudflare Web Analytics: cookieless page-view counts -->
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "125e046837d142b7bb63c6bfde7f7371"}'></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Public+Sans:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@500&display=swap">
@@ -85,6 +93,9 @@ button:disabled { opacity: 0.6; cursor: progress; }
 
 .place { font-weight: 600; margin: 0; }
 .coords { font: 500 0.78rem var(--font-data); color: var(--muted); }
+.place-row { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; }
+.place-row > div { min-width: 0; }
+button.quiet { background: transparent; color: var(--ink); border-color: var(--rule); padding: 5px 10px; font-size: 0.82rem; white-space: nowrap; }
 
 .warn {
   background: var(--warn-bg); color: var(--warn-ink); border-radius: 6px; padding: 10px 12px; font-size: 0.88rem;
@@ -151,8 +162,13 @@ footer { font-size: 0.8rem; color: var(--muted); border-top: 1px solid var(--rul
     <p id="status" class="status" role="status" aria-live="polite"></p>
 
     <section id="result" hidden>
-      <p class="place" id="place"></p>
-      <p class="coords" id="coords"></p>
+      <div class="place-row">
+        <div>
+          <p class="place" id="place"></p>
+          <p class="coords" id="coords"></p>
+        </div>
+        <button type="button" class="quiet" id="share">Copy link</button>
+      </div>
       <div id="edge" class="warn" hidden></div>
       <div class="ledger">
         <table>
@@ -178,6 +194,7 @@ footer { font-size: 0.8rem; color: var(--muted); border-top: 1px solid var(--rul
       <a href="https://www.lwsd.org/realignment/december-2026-open-house-scenarios" target="_blank" rel="noopener">official scenario maps</a>
       or the district's <a href="https://www.lwsd.org/students-families/families/attendance-areas" target="_blank" rel="noopener">attendance area lookup</a>.</p>
       <p>Scenarios are drafts, not final recommendations. Middle and high school assignments follow each scenario's written feeder pattern. Choice schools, special programs and grandfathering are not covered.</p>
+      <p><strong>Privacy.</strong> The address you enter is sent to the U.S. Census Bureau's geocoder (or OpenStreetMap's Nominatim as a backup) to find it on the map. It isn't sent to or stored by this site. Visits are counted with Cloudflare Web Analytics, which uses no cookies and never sees your address.</p>
     </footer>
   </aside>
   <div id="map" role="region" aria-label="Boundary map"></div>
@@ -293,17 +310,30 @@ $("lookup").addEventListener("submit", async (e) => {
   e.preventDefault();
   const address = $("address").value.trim();
   if (!address) return;
-  try { history.replaceState(null, "", "?q=" + encodeURIComponent(address)); } catch {}
   $("go").disabled = true;
   setStatus("Finding that address…");
   try {
     let hit;
     try { hit = await censusGeocode(address); } catch { hit = await nominatimGeocode(address); }
     locate(hit.lat, hit.lon, hit.label, true, hit.approximate);
+    lastPoint.query = address;
   } catch {
     setStatus("Couldn't find that address. Include the house number and city, or click your home on the map.", true);
   } finally {
     $("go").disabled = false;
+  }
+});
+
+// Share links are built on demand and copied, never put in the address bar.
+$("share").addEventListener("click", async () => {
+  const p = lastPoint;
+  const params = p.query ? { q: p.query } : { at: p.lat.toFixed(5) + "," + p.lon.toFixed(5) };
+  const link = location.origin + location.pathname + "?" + new URLSearchParams(params);
+  try {
+    await navigator.clipboard.writeText(link);
+    setStatus("Link copied. Anyone who opens it sees this same lookup.");
+  } catch {
+    setStatus("Copy this link: " + link);
   }
 });
 
@@ -421,10 +451,12 @@ async function init() {
   setStatus("");
   // Earlier versions remembered the last address; clear it from returning browsers.
   try { localStorage.removeItem("lwsd-address"); } catch {}
-  const q =new URLSearchParams(location.search).get("q");
-  if (q) {
-    $("address").value = q;
+  const at = (SHARED.at || "").split(",").map(Number);
+  if (SHARED.q) {
+    $("address").value = SHARED.q;
     $("lookup").requestSubmit();
+  } else if (at.length === 2 && at.every(Number.isFinite)) {
+    locate(at[0], at[1], "Shared map location", true);
   }
 }
 init().catch(() => setStatus("Couldn't load the boundary data. Reload the page to try again.", true));
